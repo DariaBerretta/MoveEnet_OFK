@@ -9,9 +9,11 @@ import argparse
 import csv
 import datetime
 import json
+import math
 import os
 import platform
 import re
+import signal
 import shutil
 import subprocess
 import sys
@@ -42,7 +44,33 @@ def args_parser():
     p.add_argument('--dry-run', action='store_true', help='Print plan, write metadata and manifest, no inference')
     p.add_argument('--resume', action='store_true', help='Resume only the same run-id and exact config')
     p.add_argument('--keep-going', action='store_true', help='Record failures and continue')
+    p.add_argument('--trial-timeout-s', type=float, default=3600,
+                   help='Maximum wall-clock seconds per trial (default: 3600)')
     return p
+
+
+def execute_trial(cmd, stream, timeout_s):
+    """Stop the isolated process group if inference hangs or is interrupted."""
+    proc = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT,
+                            start_new_session=True)
+    try:
+        return proc.wait(timeout=timeout_s)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        # The C++ process can spawn Python/YARP children; stop the whole group.
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+        raise
 
 
 def command_for(config, method, hz, input_path, pred_path, server_log, gpu_log, binary_dir, device):
@@ -127,6 +155,8 @@ def main():
         raise ValueError('Method selection must be distinct and configured for dataset')
     if opts.limit < 0:
         raise ValueError('--limit cannot be negative')
+    if not math.isfinite(opts.trial_timeout_s) or opts.trial_timeout_s <= 0:
+        raise ValueError('--trial-timeout-s must be positive and finite')
     if opts.resume and not opts.run_id:
         raise ValueError('--resume requires --run-id')
     now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
@@ -242,10 +272,17 @@ def main():
         cmd = json.loads(row['command_json'])
         print('[{}/{}] RUN {} {} {} Hz'.format(i, len(plan), row['method'], row['sample_id'], row['network_hz']), flush=True)
         started = time.monotonic()
+        interrupted = False
         with log.open('w', encoding='utf-8') as f:
             try:
-                result = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, check=False)
-                code = result.returncode
+                code = execute_trial(cmd, f, opts.trial_timeout_s)
+            except subprocess.TimeoutExpired:
+                code = 124
+                row['error'] = 'trial timed out after {} s'.format(opts.trial_timeout_s)
+            except KeyboardInterrupt:
+                code = 130
+                row['error'] = 'interrupted by user'
+                interrupted = True
             except OSError as exc:
                 code = 127
                 row['error'] = str(exc)
@@ -259,13 +296,16 @@ def main():
             row['status'] = 'complete'
         except (OSError, ValueError, RuntimeError) as exc:
             row['status'] = 'failed'
-            row['error'] = str(exc)
+            row['error'] = '; '.join(x for x in (row['error'], str(exc)) if x)
             failures += 1
         append_log(run_dir / 'audit.jsonl', {'time_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                                             'sample_id': row['sample_id'], 'method': row['method'],
                                             'network_hz': row['network_hz'], 'status': row['status'],
-                                            'error': row['error']})
+                                            'trial_timeout_s': opts.trial_timeout_s, 'error': row['error']})
         write_csv(manifest_path, plan, FIELDS)
+        if interrupted:
+            print('INTERRUPTED:', row['log_file'], file=sys.stderr)
+            return 130
         if failures and not opts.keep_going:
             print('FAILED:', row['error'], '| log:', row['log_file'], file=sys.stderr)
             return 1

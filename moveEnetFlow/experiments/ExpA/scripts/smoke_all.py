@@ -27,6 +27,8 @@ def parser():
     p.add_argument('--run-prefix', default=None, help='Unique safe prefix, default UTC timestamp')
     p.add_argument('--plan', action='store_true', help='Print smoke tests without executing binaries')
     p.add_argument('--keep-going', action='store_true', help='Try other methods if one fails')
+    p.add_argument('--trial-timeout-s', type=float, default=900,
+                   help='Maximum seconds per inference trial (default: 900)')
     return p
 
 
@@ -51,7 +53,8 @@ def main():
                        '--dataset', dataset, '--method', method,
                        '--network-hz', str(args.network_hz), '--limit', '1',
                        '--run-id', run_id, '--results-root', args.results_root,
-                       '--binary-dir', args.binary_dir, '--device', args.device]
+                       '--binary-dir', args.binary_dir, '--device', args.device,
+                       '--trial-timeout-s', str(args.trial_timeout_s)]
             verify = [sys.executable, str(HERE / 'validate_results.py'),
                       '--run-dir', str(run_dir)]
             print('SMOKE', dataset, method, args.network_hz, 'Hz ->', run_dir, flush=True)

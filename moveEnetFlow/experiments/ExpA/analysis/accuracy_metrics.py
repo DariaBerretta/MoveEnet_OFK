@@ -73,6 +73,11 @@ def main():
         raise ValueError('Duplicate model/recording/rate outputs in manifest')
     summary = raw_metrics.summarize(per_sequence, 'ExpA_2DGT_v1', root.name)
     summary.to_csv(output / 'summary.csv', index=False)
+    selection = metadata['configuration']['selection']
+    full_grid = (selection['limit'] == 0
+                 and selection['methods'] == config['methods']
+                 and selection['network_hz'] is None
+                 and selection['config_dir'] is None)
     protocol = {'run_id': root.name, 'git_head': metadata['git_head'],
                 'dataset': config['dataset'], 'output_hz': 200,
                 'gt_offset_s': config['gt_offset_s'], 'gt_max_gap_s': config['max_gt_gap_s'],
@@ -81,7 +86,7 @@ def main():
                 'mpjpe_aggregation': 'pooled_evaluable_joint_observations',
                 'pck_aggregation': 'pooled_correct_over_evaluable_joint_observations',
                 'n_failed_or_rejected_predictions': len(failures),
-                'complete_dataset_evaluation': not pending and not failed and metadata['configuration']['selection']['limit'] == 0}
+                'complete_dataset_evaluation': not pending and not failed and full_grid}
     (output / 'protocol.json').write_text(json.dumps(protocol, indent=2) + '\n', encoding='utf-8')
     print(summary[['dataset', 'method', 'network_hz', 'n_sequences', 'mpjpe_px', 'pck_percent']].to_string(index=False))
     print('Results:', output)

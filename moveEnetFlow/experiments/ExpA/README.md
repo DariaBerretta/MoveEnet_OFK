@@ -63,6 +63,11 @@ python3 experiments/ExpA/scripts/run_experiment.py \
   --run-id smoke_dhp19_ofk_5hz
 ```
 
+For long recordings, adjust the per-trial wall-clock timeout with
+`--trial-timeout-s 7200`. On timeout or Ctrl+C, the runner stops the
+trial's subprocess group and records failure in `manifest.csv`; this avoids
+an indefinite wait if a model sidecar exits unexpectedly.
+
 Then run a full dataset, with a different run ID:
 
 ```bash
@@ -213,7 +218,9 @@ python3 experiments/ExpA/scripts/smoke_all.py --dataset moveiit
 ```
 
 The real smoke runner performs **one recording at 5 Hz for each method**,
-sequentially, and checks the resulting 13-joint CSV/manifest and rejects median output
-rate deviations greater than 20%. It uses a unique
-UTC run ID. It does not claim that model inference frequencies or GT annotation
-quality were independently verified. Those require additional log inspection.
+sequentially, and checks the resulting 13-joint CSV/manifest. Deviations
+above 20% from the nominal output rate are **warnings**, retained in
+`metrics/output_timing_qa.csv`, not automatic failures. Each smoke trial has a
+configurable timeout (default 900 s); the full runner defaults to 3600 s.
+A unique UTC run ID is used. The tests do not independently verify actual
+model inference frequencies or GT annotation quality. Those require additional log inspection.

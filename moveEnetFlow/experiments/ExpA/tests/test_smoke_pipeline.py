@@ -16,6 +16,8 @@ from pathlib import Path
 EXPA = Path(__file__).resolve().parents[1]
 SCRIPT = EXPA / 'scripts' / 'run_experiment.py'
 VALIDATOR = EXPA / 'scripts' / 'validate_results.py'
+sys.path.insert(0, str(EXPA / 'scripts'))
+from run_experiment import execute_trial
 
 MOCK_EXECUTABLE = '''#!/usr/bin/env python3
 import pathlib,sys
@@ -33,6 +35,14 @@ print('SYNTHETIC MOCK ONLY')
 
 
 class SyntheticPipelineSmokeTests(unittest.TestCase):
+    def test_timeout_stops_unresponsive_trial(self):
+        # The trial must be terminated rather than blocking the full sweep.
+        with tempfile.TemporaryDirectory() as t:
+            with (Path(t) / 'trial.log').open('w') as log:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    execute_trial([sys.executable, '-c',
+                                   'import time; time.sleep(10)'], log, 0.1)
+
     def test_mocked_dhp19_pipeline(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
