@@ -10,8 +10,5 @@ directories are untouched and must not be mixed into new-run results.
 
 ## Other experiments
 
-- **ExpB (new):** [`ExpB/`](ExpB/README.md) — three datasets, OFK vs MoveEnet-only.
-- **ExpB (legacy):** `expB_accuracy_vs_flow_period/run_experiment_b.sh` (read-only reference).
+- **ExpB:** [`ExpB/`](ExpB/README.md) — three datasets, OFK vs MoveEnet-only.
 - **Latency, energy, final benchmarks:** retain their existing runners pending dedicated audits.
-
-Shared `run_movenet_grid.sh` is retained for historical ExpB; do not delete it.

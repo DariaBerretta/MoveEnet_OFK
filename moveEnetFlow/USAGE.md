@@ -97,7 +97,7 @@ Il tool `utils/gt_XXXhz_interpolation.py` può creare log `ch0GT200Hzskeleton` i
 
 ## 5. Esperimenti di accuratezza
 
-I runner pubblici di ExpA/ExpB sono piccoli **wrapper**: la logica comune è in `experiments/shared/`. Per nuove griglie modificare/riusare il runner condiviso, non duplicarne il contenuto.
+ExpA e ExpB usano runner Python dedicati. ExpB riutilizza le funzioni validate di ExpA senza modificarle.
 
 ### 5.1 ExpA — accuracy vs neural-network frequency
 
@@ -119,14 +119,13 @@ Consultare [`experiments/ExpA/README.md`](experiments/ExpA/README.md).
 
 **Domanda:** come cambia la qualità di MoveEnetOFK al variare di `flow_period` con `net_period` fissato?
 
-Runner: `experiments/expB_accuracy_vs_flow_period/run_experiment_b.sh` (usa `shared/run_movenet_grid.sh` con profilo `expB`). Configurazione iniziale: eH36M, `net_period=0.01 s`, `flow_period=0.01,0.02 s`, solo **MoveEnetOFK** (senza baseline MoveEnet only).
+Runner: `experiments/ExpB/run_experiment.py`. Confronta MoveEnet-only e MoveEnetOFK su eH36M, DHP19 e Move-IIT-HPE, con rete a 2/5/10/20 Hz, optical flow a 50/100/200 Hz e output nominale a 200 Hz.
 
 ```bash
-bash experiments/expB_accuracy_vs_flow_period/run_experiment_b.sh \
-  --dataset eh36m --net_period 0.05 \
-  --flow_periods 0.005,0.01,0.02 \
-  --binary "$PWD/build/moveEnetOFK_offline"
+python3 experiments/ExpB/run_experiment.py --dataset eh36m --dry-run
 ```
+
+Consultare [`experiments/ExpB/README.md`](experiments/ExpB/README.md).
 
 ### 5.3 ExpA — Move-IIT-HPE
 
@@ -146,8 +145,8 @@ python3 experiments/ExpA/visualization/plot_accuracy.py --run-dir <RUN_DIR>
 
 Le analisi Move-IIT e di confronto articolare sono in
 `experiments/ExpA/analysis/validation/` e restano diagnostiche.
-Per ExpB resta il notebook specifico sotto
-`experiments/expB_accuracy_vs_flow_period/notebooks/`.
+Per ExpB usare `experiments/ExpB/accuracy_metrics.py` e
+`experiments/ExpB/plot_accuracy.py`.
 
 ## 6. Benchmark di latenza
 
