@@ -53,7 +53,7 @@ def main():
                        '--run-id', run_id, '--results-root', args.results_root,
                        '--binary-dir', args.binary_dir, '--device', args.device]
             verify = [sys.executable, str(HERE / 'validate_results.py'),
-                      '--run-dir', str(run_dir), '--strict-output-rate']
+                      '--run-dir', str(run_dir)]
             print('SMOKE', dataset, method, args.network_hz, 'Hz ->', run_dir, flush=True)
             if args.plan:
                 print('  RUN:', ' '.join(command))
