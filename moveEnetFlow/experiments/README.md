@@ -11,4 +11,5 @@ directories are untouched and must not be mixed into new-run results.
 ## Other experiments
 
 - **ExpB:** [`ExpB/`](ExpB/README.md) — three datasets, OFK vs MoveEnet-only.
-- **Latency, energy, final benchmarks:** retain their existing runners pending dedicated audits.
+- **ExpEnergy (refactor draft):** [`ExpEnergy/`](ExpEnergy/README.md) — unified energy/RTF runner and analysis; historical programs retained for audit.
+- **Latency and ExpFinal:** existing runners retained pending dedicated audits.
